@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Wi-Fi Ghost · Inteligência de sinal</title>
+    <link rel="icon" href="/ghost.svg" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img src="/ghost.svg" alt="" /><span>WI-FI <b>GHOST</b></span>
+      </div>
+      <nav>
+        <button id="home" class="active">
+          <i data-lucide="radio"></i>Monitor</button
+        ><button id="replay"><i data-lucide="history"></i>Reprodução</button
+        ><button id="analysis">
+          <i data-lucide="chart-no-axes-combined"></i>Análise
+        </button>
+      </nav>
+      <div class="tools">
+        <button id="source">
+          <em></em><span id="connection">Conectando</span
+          ><i data-lucide="chevron-down"></i>
+        </button>
+        <button id="settings" title="Preferências" aria-label="Preferências">
+          <i data-lucide="sliders-horizontal"></i>
+        </button>
+      </div>
+    </header>
+    <main>
+      <section class="upper">
+        <aside class="left">
+          <article class="card strength">
+            <h2><i data-lucide="wifi"></i>Intensidade do sinal</h2>
+            <div class="number">
+              <b id="rssi">—</b> dBm
+              <div class="meter" aria-hidden="true"><div id="bars"></div></div>
+            </div>
+            <canvas id="spark"></canvas>
+            <div class="row muted">
+              <span>Mín. <b id="min">—</b></span
+              ><span>Máx. <b id="max">—</b></span>
+            </div>
+          </article>
+          <article class="card variance">
+            <div class="row varianceTitle">
+              <h2><i data-lucide="timer"></i>Variação do sinal</h2>
+              <small>60 s</small>
+              <button
+                id="openVariation"
+                aria-label="Ampliar variação do sinal"
+                aria-haspopup="dialog"
+                aria-controls="variationDetail"
+                title="Ampliar variação do sinal"
+              >
+                <i data-lucide="arrow-up-right"></i>
+              </button>
+            </div>
+            <div id="miniVariation" class="variationPanel"></div>
+          </article>
+          <article class="card metrics">
+            <h2><i data-lucide="activity"></i>Últimos 30 segundos</h2>
+            <dl>
+              <dt>Mediana</dt>
+              <dd id="median">—</dd>
+              <dt>Amplitude P90–P10</dt>
+              <dd id="spread">—</dd>
+              <dt>Leituras</dt>
+              <dd id="samples">—</dd>
+            </dl>
+          </article>
+        </aside>
+        <section id="stage" aria-label="Visualização do sinal">
+          <div class="focusData">
+            <span id="focusSource"></span><strong id="focusValue"></strong
+            ><span id="focusDelta"></span>
+          </div>
+          <div class="sceneHead">
+            <div class="switch" id="views">
+              <button class="selected" aria-pressed="true">
+                <i data-lucide="box"></i>Holograma</button
+              ><button><i data-lucide="radar"></i>Radar</button
+              ><button><i data-lucide="waves"></i>Relevo</button>
+            </div>
+          </div>
+          <div id="scene">
+            <div class="reticle" aria-hidden="true"></div>
+            <small hidden id="modelError" role="status"
+              >Não foi possível carregar o modelo 3D.</small
+            >
+            <canvas
+              id="webgl"
+              tabindex="0"
+              aria-label="Cena artística 3D. Arraste ou use as setas para girar, mais e menos para aproximar e afastar."
+            ></canvas>
+            <canvas id="waves" aria-hidden="true"></canvas>
+            <div id="router" class="pin">
+              <i data-lucide="router"></i><span>Roteador</span>
+            </div>
+            <div id="phone" class="pin">
+              <i data-lucide="smartphone"></i><span>Celular</span>
+            </div>
+            <canvas
+              id="alternative"
+              tabindex="0"
+              aria-describedby="caption"
+              hidden
+              role="img"
+              aria-label="Radar de RSSI dos últimos 60 segundos"
+            ></canvas>
+            <canvas
+              id="relief"
+              hidden
+              tabindex="0"
+              aria-label="Relevo do RSSI. Arraste ou use as setas para girar, mais e menos para ajustar o zoom."
+            ></canvas>
+            <select
+              hidden
+              id="density"
+              aria-label="Máximo de ondas em 60 segundos"
+              title="Máximo de ondas em 60 segundos"
+            >
+              <option value="60">Até 60 ondas</option>
+              <option value="120">Até 120 ondas</option>
+              <option value="300" selected>Até 300 ondas</option>
+            </select>
+          </div>
+          <div class="sceneFoot">
+            <div class="sceneLabel">
+              <i data-lucide="activity"></i
+              ><span id="caption">Ondas simuladas</span>
+            </div>
+            <div class="buttons">
+              <button id="minus" title="Afastar" aria-label="Afastar">
+                <i data-lucide="minus"></i></button
+              ><button id="plus" title="Aproximar" aria-label="Aproximar">
+                <i data-lucide="plus"></i></button
+              ><button
+                id="reset"
+                title="Restaurar câmera"
+                aria-label="Restaurar câmera"
+              >
+                <i data-lucide="rotate-ccw"></i></button
+              ><button
+                id="expand"
+                title="Modo apresentação · Esc para sair"
+                aria-label="Ampliar ou reduzir cena"
+              >
+                <i data-lucide="maximize"></i>
+              </button>
+            </div>
+          </div>
+        </section>
+        <aside class="right">
+          <article class="card profile">
+            <h2><i data-lucide="fingerprint"></i>Perfil do sinal</h2>
+            <div class="row identity">
+              <strong id="profile">—</strong><span id="badge">Aguardando</span>
+            </div>
+            <dl>
+              <dt>Referência</dt>
+              <dd id="base">—</dd>
+              <dt>Desvio atual</dt>
+              <dd id="delta">—</dd>
+            </dl>
+          </article>
+          <article class="card events">
+            <div class="row">
+              <h2><i data-lucide="layers"></i>Eventos recentes</h2>
+              <button id="all" title="Ver histórico" aria-label="Ver histórico">
+                <i data-lucide="arrow-up-right"></i>
+              </button>
+            </div>
+            <div id="log"></div>
+          </article>
+          <article class="card input">
+            <h2><i data-lucide="cable"></i>Fonte de dados</h2>
+            <div class="row">
+              <span id="origin">Wi-Fi Assinatura</span>
+              <button
+                id="change"
+                aria-label="Alterar fonte"
+                title="Alterar fonte"
+              >
+                <i data-lucide="chevrons-up-down"></i>
+              </button>
+            </div>
+            <small id="stamp">Aguardando o monitor USB</small>
+          </article>
+        </aside>
+      </section>
+      <section id="timeline" class="card">
+        <div class="row wrap">
+          <h2>
+            <i data-lucide="chart-spline"></i>Histórico de RSSI
+            <small>dBm</small>
+          </h2>
+          <div class="levels" aria-label="Cores do sinal">
+            <span id="normal">Base</span
+            ><span id="estimated" hidden>inclui estimativa</span
+            ><span>Acima</span><span>Abaixo</span><span>Forte ≥ 3 dB</span>
+          </div>
+          <div class="row controls">
+            <div class="switch" id="ranges">
+              <button>30 s</button><button class="selected">1 min</button
+              ><button>5 min</button><button hidden>Tudo</button>
+            </div>
+            <button id="follow">Ao vivo</button>
+            <select aria-label="Velocidade" id="speed" hidden>
+              <option value=".5">0,5×</option>
+              <option value="1" selected>1×</option>
+              <option value="4">4×</option>
+              <option value="60">60×</option>
+            </select>
+            <button
+              id="play"
+              title="Pausar ou reproduzir"
+              aria-label="Pausar ou reproduzir"
+            >
+              <i data-lucide="pause"></i>
+            </button>
+          </div>
+        </div>
+        <div class="chart">
+          <canvas
+            id="plot"
+            tabindex="0"
+            aria-label="Histórico de RSSI. Toque ou use as setas para examinar amostras."
+          ></canvas
+          ><output id="tooltip" hidden></output>
+        </div>
+        <div id="loopBar" hidden>
+          <button id="inPoint">Marcar início</button
+          ><button id="outPoint">Marcar fim</button><span id="interval"></span
+          ><button id="clearLoop">Limpar</button>
+        </div>
+        <input
+          type="range"
+          id="scrub"
+          min="0"
+          max="1000"
+          value="1000"
+          aria-label="Posição no histórico"
+          hidden
+        />
+      </section>
+      <footer>
+        <span class="status"
+          ><i data-lucide="usb"></i
+          ><span id="notice" role="status"></span></span
+        ><button id="help">
+          <i data-lucide="circle-help"></i>Como interpretar
+        </button>
+      </footer>
+    </main>
+    <template id="variationTemplate">
+      <div class="watch">
+        <canvas aria-hidden="true"></canvas>
+        <div class="sweep" aria-hidden="true"></div>
+        <div class="watchCenter">
+          <span>Mudou</span>
+          <strong>—</strong>
+          <small></small>
+        </div>
+      </div>
+      <div class="distribution">
+        <div>
+          <div class="row"><i data-lucide="equal"></i>Igual <b></b></div>
+          <small></small><canvas aria-hidden="true"></canvas>
+        </div>
+        <div>
+          <div class="row">
+            <i data-lucide="arrow-up-right"></i>Subiu <b></b>
+          </div>
+          <small></small><canvas aria-hidden="true"></canvas>
+        </div>
+        <div>
+          <div class="row">
+            <i data-lucide="arrow-down-right"></i>Caiu <b></b>
+          </div>
+          <small></small><canvas aria-hidden="true"></canvas>
+        </div>
+      </div>
+    </template>
+    <dialog id="variationDetail" aria-labelledby="variationTitle">
+      <div class="row dialogTitle">
+        <h1 id="variationTitle">Variação do sinal</h1>
+        <button id="closeVariation" aria-label="Fechar">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="variationBody">
+        <div class="row variationStatus">
+          <span id="variationState"></span>
+          <time id="variationTime"></time>
+          <small>Últimos 60 s</small>
+          <button id="variationPlay">
+            <i data-lucide="pause"></i><i data-lucide="play"></i>
+          </button>
+        </div>
+        <div id="fullVariation" class="variationPanel"></div>
+        <div class="peaks">
+          <button
+            id="highPeak"
+            aria-pressed="false"
+            title="Destacar a maior alta"
+          >
+            <i data-lucide="arrow-up-right"></i>Maior alta<b id="rise"></b>
+            <time id="riseAt"></time>
+          </button>
+          <button
+            id="lowPeak"
+            aria-pressed="false"
+            title="Destacar a maior queda"
+          >
+            <i data-lucide="arrow-down-right"></i>Maior queda<b id="fall"></b>
+            <time id="fallAt"></time>
+          </button>
+        </div>
+        <p id="watchHint">
+          Cada marca vale 1 s. Altas apontam para fora e quedas para dentro.
+          Selecione um pico, toque no aro ou use as setas. Toque no centro para
+          voltar ao resumo.
+        </p>
+      </div>
+    </dialog>
+    <dialog id="modal" aria-labelledby="title">
+      <div class="row dialogTitle">
+        <h1 id="title"></h1>
+        <button id="close" aria-label="Fechar"><i data-lucide="x"></i></button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

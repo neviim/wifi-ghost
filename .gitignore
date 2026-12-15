@@ -1,0 +1,24 @@
+.data/
+node_modules/
+dist/
+.venv/
+__pycache__/
+.ruff_cache/
+
+# Dados locais e credenciais
+.env
+.env.*
+!.env.example
+*.csv
+*.log
+*.pem
+*.key
+*.p12
+*.pfx
+*.sqlite*
+*.db
+.DS_Store
+
+# Capturas locais podem conter medições reais
+docs/console/*
+!docs/console/holograma-demo.png
